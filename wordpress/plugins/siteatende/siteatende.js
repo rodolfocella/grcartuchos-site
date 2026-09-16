@@ -734,6 +734,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       appendMessage(successMessage, 'bot');
       trackEvent('generate_lead', { lead_type: 'orcamento_locacao' });
+      // Conversão já configurada no Google Ads ("Contato"), que nunca tinha
+      // recebido dado real - nome do evento é o esperado por ela, não um
+      // texto descritivo nosso.
+      trackEvent('chat: 5511992006743', { lead_type: 'orcamento_locacao' });
       leadForm.reset();
       leadForm.hidden = true;
       showChatForm();
@@ -769,6 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       appendMessage(data.message || successMessage, 'bot');
       trackEvent('generate_lead', { lead_type: 'contato' });
+      trackEvent('chat: 5511992006743', { lead_type: 'contato' });
       contactForm.reset();
       updateContactChannel();
       contactForm.hidden = true;
