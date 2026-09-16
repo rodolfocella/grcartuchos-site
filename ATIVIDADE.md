@@ -19,6 +19,39 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-16: **trabalho nas 4 páginas de maior bounce rate do
+GA4** (post do dono: "pode trabalhar nas páginas que precisa de
+melhoria"). Antes de reescrever qualquer coisa, investiguei o HTML ao
+vivo das 4 (não só confiei no número do GA4) e descobri que 2 delas já
+tinham sido otimizadas a fundo em 2026-09-09 (Barueri: hero
+premium+preço+schema `Offer`; hub São Paulo: diretório completo com
+`ItemList`/`CollectionPage`) — o bounce de 28 dias provavelmente ainda
+carrega semanas anteriores a essa reforma, então não reescrevi nada
+nelas agora (recomendei ao dono conferir um período mais curto, pós
+09/09, antes de decidir se ainda precisam de mais trabalho). Também
+confirmei, com verificação byte-a-byte, que a nota de planejamento
+embutida no HTML da página de Barueri está corretamente dentro de um
+comentário HTML contínuo (sem fechamento prematuro) — não vaza como
+texto visível, foi falso alarme da minha própria extração por regex.
+
+Achado e corrigido de verdade, na página **Recarga de Cartucho** (post
+3466): CEP desatualizado (`07273-000`) sobrevivendo em 2 lugares —
+o widget "Nossa Loja Física" dentro do `_elementor_data` (texto
+visível na página) e o `post_content` (mirror que alimenta a meta
+`og:description`) — enquanto o schema sitewide já usava o CEP certo
+(`07241-090`) desde 2026-09-08. Corrigido nos dois lugares, string-splice
++ `wp_slash()` + `--user=1` como sempre, confirmado ao vivo (0
+ocorrências do CEP antigo em toda a página). Também troquei o texto do
+CTA principal dessa página (ícone do WhatsApp + "Saiba Mais", genérico
+demais) por "Chamar no WhatsApp" — o link já funcionava, só a intenção
+de ação não ficava clara.
+
+Página de **Assistência Técnica Epson** (3410, a de menor bounce das 4,
+57%) já tem boa estrutura (CTA de WhatsApp, prova social real de casos
+resolvidos, FAQ específico) e ficou de fora desta passada — só tem
+preço visível se o dono confirmar um valor real de diagnóstico, para
+não inventar número.
+
 (livre) — 2026-09-16: **análise do GA4 (28 dias) + correção de 404s
 reais.** Pedido pelo dono: acesso programático ao GA4 continua
 bloqueado (falta escopo `analytics.readonly` no token do Site Kit —
