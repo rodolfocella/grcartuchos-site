@@ -19,6 +19,40 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-16: **reestruturação regional da campanha do Google
+Ads** (a pedido do dono, depois de confirmar CPC manual e propor
+anúncio por região com página específica). Achado antes de mudar
+qualquer coisa: o único anúncio ativo, num grupo literalmente chamado
+"aluguel guarulhos", mandava todo mundo pra **home genérica** em vez
+da página de Guarulhos que já existe pronta - prejudicava tanto a
+Qualidade do anúncio quanto a conversão.
+
+Levantei a distância real de todas as ~140 páginas de bairro do site
+(extraindo o "a cerca de X km" já publicado em cada uma, direto do
+`_elementor_data`) pra decidir o que entra no raio de 15km pedido:
+Guarulhos (a cidade toda, incluindo as 11 páginas de bairro internas)
+mais ~24 bairros de São Paulo entre 10-15km (Vila Guilherme, Santana,
+Tucuruvi, Tatuapé, Penha, Belém, Casa Verde, Pari, etc.).
+
+Decisão: em vez de criar ~24 grupos de anúncio sem nenhum dado de
+busca por bairro ainda, fiz uma estrutura em 2 grupos:
+1. **"aluguel guarulhos"** (já existia): URL final corrigida pra
+   `/aluguel-de-impressoras-em-guarulhos/`, mais 2 palavras-chave
+   novas qualificadas ("aluguel de impressoras guarulhos", "locação
+   de impressoras guarulhos").
+2. **"aluguel sao paulo"** (novo, grupo `199589425865`): 6 palavras-
+   chave qualificadas com são paulo/sp, anúncio novo (mesmo texto já
+   aprovado do anúncio de Guarulhos, só a última descrição trocada pra
+   mencionar São Paulo em vez de Guarulhos), URL final pro **hub de São
+   Paulo** (`/locacao-de-impressoras-sao-paulo/`) - que já lista os 80+
+   bairros organizados por zona, deixando o próprio visitante navegar
+   pro bairro dele em vez de eu escolher um no escuro.
+
+**Combinado com o dono**: se o relatório de termos de busca mostrar
+volume real de algum bairro específico depois de rodar um tempo, aí
+sim criar um grupo dedicado pra esse bairro com a página específica -
+abordagem orientada a dado real, não a granularidade preventiva.
+
 (livre) — 2026-09-16: **conversão do widget siteatende no Google Ads**
 (a pedido do dono, seguindo o mesmo achado do WhatsApp). O widget já
 disparava um evento GA4 `generate_lead` num envio de lead bem-sucedido
