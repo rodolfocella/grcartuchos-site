@@ -47,10 +47,27 @@ demais) por "Chamar no WhatsApp" — o link já funcionava, só a intenção
 de ação não ficava clara.
 
 Página de **Assistência Técnica Epson** (3410, a de menor bounce das 4,
-57%) já tem boa estrutura (CTA de WhatsApp, prova social real de casos
-resolvidos, FAQ específico) e ficou de fora desta passada — só tem
-preço visível se o dono confirmar um valor real de diagnóstico, para
-não inventar número.
+57%): dono confirmou o preço real do serviço mais pedido (limpeza de
+cabeça de impressão + retirada de ar do sistema + troca de almofada e
+reset, tudo por R$220) — adicionado um card de preço no hero, logo
+acima do botão "SOLICITAR ORÇAMENTO WHATSAPP", com o estilo (cores,
+fonte, cantos arredondados) já usado no resto dessa página. Inserção
+por string-splice em `_elementor_data` (ancora construída com
+`json_encode()` sobre o texto puro em vez de digitar `\uXXXX`/`\/` na
+mão — digitar esses escapes manualmente decodificou errado na primeira
+tentativa, ver lição abaixo), `wp_slash()` + `--user=1`, cache purgado.
+Verificado ao vivo: card renderiza exatamente antes do CTA (298
+caracteres de distância, só a tag `<a>` no meio).
+
+**Lição nova**: ao montar uma âncora de string-splice que precisa bater
+byte-a-byte com um texto já salvo em `_elementor_data` (que guarda
+acentos como `á` e barras como `\/`), não digite esses escapes à
+mão no PHP — o pipeline de escrita de arquivo decodifica `\uXXXX` pra o
+caractere literal antes de chegar no disco, então a âncora nunca bate
+(0 ocorrências). Construa a âncora a partir do texto puro (com acento
+normal) e rode `json_encode()` nela, removendo as aspas externas — isso
+reproduz exatamente o mesmo escaping que o Elementor/WordPress usou pra
+salvar o texto original.
 
 (livre) — 2026-09-16: **análise do GA4 (28 dias) + correção de 404s
 reais.** Pedido pelo dono: acesso programático ao GA4 continua
