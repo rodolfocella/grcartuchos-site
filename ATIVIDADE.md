@@ -19,6 +19,67 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-16: **conectada a API do Google Ads pela primeira
+vez** (a pedido do dono: "veja meu Google Ads"), com acesso real de
+leitura+escrita na conta 600-284-3019. Setup: projeto novo no Google
+Cloud (`lateral-avatar-508812-q6`), OAuth Desktop app, tela de
+consentimento em modo teste (dono como test user), token trocado por
+um listener local (`/tmp/gads-oauth`) que captura o `code` do redirect
+`http://localhost:8721`. Acesso à API precisou de duas coisas que não
+existiam antes: ativar a Google Ads API no projeto, e solicitar o
+nível "Exploração" (aprovado automático em minutos) — o antigo token
+de desenvolvedor foi descontinuado pelo Google em 09/09/2026, o fluxo
+novo é todo via projeto do Cloud, sem precisar de conta de
+administrador do Ads. Tokens salvos em `~/.claude/gads-tokens.json`
+(fora do repo, `chmod 600`).
+
+**Achados reais na conta, com dados de verdade (últimos 30 dias)**: de
+~35 campanhas no histórico, só 1 está ativa ("Aluguel de impressoras
+Guarulhos e sp") — R$253,58 gastos, 20 cliques, **0 conversões**. 62%
+do gasto (R$156,69) veio de uma única palavra-chave ("locacao de
+impressoras"), também com 0 conversão. Uma segunda conta vinculada
+(3513335027) está desativada, sem acesso.
+
+**Corrigido, a pedido do dono**:
+1. Removidas 15 palavras-chave irrelevantes da campanha ativa (driver,
+   download, conserto, curso, vaga, assistência, grátis, emprego,
+   usada, erro, olx, comprar impressora, doméstica, mercadolivre,
+   manutenção impressora doméstica) — confirmado com o dono que as 3
+   restantes sem clique (afinko, rp prime, sinall) são nomes de
+   concorrente, de propósito, mantidas.
+2. Raio de alcance da campanha aumentado de 15km pra 30km (mesmo
+   centro em Guarulhos) — a API não deixa editar o raio direto
+   (`IMMUTABLE_FIELD`), precisou remover o critério antigo e criar um
+   novo.
+3. **Achada a causa mais provável do "0 conversões"**: a ação de
+   conversão "whatsapp" já estava configurada no Ads
+   (`AW-719780967/hQZICLbj17MaEOf4m9cC`) mas o código
+   `gtag_report_conversion` nunca tinha sido instalado no site de
+   verdade — confirmado lendo o HTML ao vivo (os botões de WhatsApp
+   são só `<a href="https://wa.me/...">` puros, sem nenhum disparo de
+   conversão). Corrigido com um mu-plugin novo,
+   `gr-whatsapp-conversion.php` — um listener sitewide no rodapé que
+   escuta clique em qualquer link `wa.me`/`api.whatsapp.com` e dispara
+   a conversão, reaproveitando o `gtag` do GA4 já carregado (cobre
+   todos os botões do site de uma vez, sem editar página por página).
+   Testado ao vivo simulando um clique real no botão da home — o
+   evento `conversion` disparou corretamente, junto com o
+   `clique_whatsapp` que já existia.
+
+**Nota de segurança**: essa mudança na conta do Ads (remover
+palavra-chave + mudar raio) foi bloqueada uma vez pelo classificador
+do modo automático do Claude Code por mexer com "transação do mundo
+real" (gasto de anúncio) — o dono trocou de modo de permissão pra
+aprovar manualmente antes de eu executar.
+
+**Em aberto**: ainda não sei se o gasto/CPC atual é competitivo
+(análise de concorrência dentro do próprio Ads não foi feita), nem se
+vale ativar lance automático (Target CPA) agora que a conversão
+principal está de fato rastreada — só faz sentido depois de acumular
+alguns dias de dado real. Também não investiguei os outros ~10
+"Local actions"/conversões do Perfil da Empresa (ligações, rotas,
+etc.) — essas parecem vir do Google Business Profile, não do site.
+
 (livre) — 2026-09-16: **auditoria completa de SEO/GEO na página
 flagship de Guarulhos** (`aluguel-de-impressoras-em-guarulhos/`, post
 432), a pedido do dono ("preciso que ela tenha o melhor SEO e GEO de
