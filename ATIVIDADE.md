@@ -19,6 +19,47 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-16: **auditoria completa de SEO/GEO na página
+flagship de Guarulhos** (`aluguel-de-impressoras-em-guarulhos/`, post
+432), a pedido do dono ("preciso que ela tenha o melhor SEO e GEO de
+Guarulhos"). Checklist inteiro batido contra o que já é padrão no
+resto do site: canonical correto, sem meta robots bloqueando, sitemap
+inclui a página, schema válido (`Service`+`Offer`+`FAQPage`+
+`speakable`, sem `LocalBusiness` concorrente), 1 único H1, 0 markdown
+sobrando, `llms.txt` já cita essa página por nome como referência da
+cidade-sede. Core Web Vitals medidos com `agent-browser vitals`: TTFB
+89.6ms, FCP/LCP 996ms, CLS 0.01 — excelente, sem gargalo de
+performance.
+
+**Achado 1 gap real e corrigido**: a página não tinha nenhuma imagem
+de conteúdo (só o logo, 2x) e nunca mencionava os dois diferenciais de
+equipamento (Canon 1643 / Brother com fusor reforçado) já usados com
+sucesso nas 103 páginas de bairro — justamente ausentes na página mais
+importante do site. Adicionada uma seção nova ("Canon ou Brother: qual
+impressora você recebe em Guarulhos") entre "O que está incluso" e
+"Quanto custa", com 2 fotos reais já existentes na biblioteca de mídia
+(`canon-1643.png` id 1981, alt já correto; `i2.webp` id 1676, o
+Brother multifuncional já usado nas outras páginas) — zero upload
+novo, só reaproveitando assets já testados. String-splice em
+`_elementor_data`, `wp_slash()` + `--user=1`, cache purgado.
+
+**Lição nova, relevante pra qualquer futura edição em post antigo**:
+este post (432) guarda `_elementor_data` com barras e acentos
+**literais** (`</style>`, `página`), diferente de posts mais recentes
+(3410, 3466) que guardam `\/` e `á` escapados — confirmado
+comparando os bytes crus antes de montar qualquer âncora de
+string-splice. Descobri isso depois de uma âncora falhar com "achei 0
+ocorrências" mesmo copiando o texto certo — o script de fix usa
+`json_encode($texto, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)`
+pra bater com a convenção real deste post especificamente. **Sempre
+confirmar a convenção de escaping de cada post antes de montar uma
+âncora — não assumir que todos os posts do site foram salvos da mesma
+forma.**
+
+Verificado ao vivo: seção renderiza corretamente (screenshot desktop),
+schema continua válido (2 blocos JSON-LD, ambos parseiam), FAQ e H1
+intactos, imagens carregam com alt text correto.
+
 (livre) — 2026-09-16: **trabalho nas 4 páginas de maior bounce rate do
 GA4** (post do dono: "pode trabalhar nas páginas que precisa de
 melhoria"). Antes de reescrever qualquer coisa, investiguei o HTML ao
