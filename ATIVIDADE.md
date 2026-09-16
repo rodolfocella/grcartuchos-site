@@ -19,6 +19,13 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-16: cancelada a ideia de mexer na página-hub de São
+Paulo por enquanto (dono pediu pra continuar no Google Ads em vez
+disso) — nenhuma edição foi feita, `_elementor_data` do post 3207
+intacto. Fica registrada como oportunidade pendente de qualquer forma:
+adicionar pitch/preço/CTA logo após a "resposta rápida", antes do
+diretório de 80+ bairros.
+
 (livre) — 2026-09-16: **reestruturação regional da campanha do Google
 Ads** (a pedido do dono, depois de confirmar CPC manual e propor
 anúncio por região com página específica). Achado antes de mudar
