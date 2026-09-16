@@ -19,6 +19,38 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-16: **conversão do widget siteatende no Google Ads**
+(a pedido do dono, seguindo o mesmo achado do WhatsApp). O widget já
+disparava um evento GA4 `generate_lead` num envio de lead bem-sucedido
+(orçamento ou contato) - achado bom, só faltava o lado do Ads. Tentei
+criar uma ação de conversão nova pro `generate_lead` via API e não deu:
+conversão importada do GA4 só pode ser **habilitada** via API depois
+que o próprio Google já descobriu o evento sozinho (fica em status
+HIDDEN até isso acontecer) - não dá pra criar uma do zero, e esse
+evento específico ainda não tinha sido descoberto.
+
+Caminho mais rápido: já existia uma ação de conversão **pronta e
+habilitada** no Ads ("Contato", evento esperado
+`chat: 5511992006743`) que nunca recebeu dado real - mesma classe de
+problema do WhatsApp, código nunca instalado. Adicionado um segundo
+`trackEvent('chat: 5511992006743', ...)` logo depois do
+`generate_lead` já existente, nos dois formulários (orçamento e
+contato) de `siteatende.js`. Versão `1.1.18`, backup em
+`/root/backups/siteatende-20260916T1457Z-claude-adsconv/`. Deploy pelo
+skill `deploy-siteatende` (lint JS/PHP, cache limpo dos dois lados).
+
+Testado ao vivo simulando o envio completo do formulário de orçamento
+com a chamada de rede real interceptada (pra não gerar lead falso de
+verdade) - sequência de eventos confirmada:
+`chat_widget_open → chat_form_started → generate_lead →
+chat: 5511992006743`.
+
+**Em aberto**: o `generate_lead` deve aparecer como conversão
+importável (HIDDEN) no Ads em algum momento nas próximas semanas,
+depois que o Google processar volume suficiente - vale checar de vez
+em quando e habilitar quando aparecer, é mais robusto/padrão do que
+reaproveitar o nome de evento antigo do WhatsApp.
+
 (livre) — 2026-09-16: **conectada a API do Google Ads pela primeira
 vez** (a pedido do dono: "veja meu Google Ads"), com acesso real de
 leitura+escrita na conta 600-284-3019. Setup: projeto novo no Google
