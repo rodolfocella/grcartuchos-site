@@ -19,6 +19,51 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-17: **fechamento da sessão de 2026-09-16** (dono vai
+seguir com o Codex agora). Resumo do que foi feito nesse dia inteiro,
+pra quem pegar o repositório a partir daqui:
+
+1. As 4 páginas de maior bounce rate do GA4 (análise anterior) —
+   Barueri e hub de São Paulo já estavam otimizadas (sem ação); Recarga
+   de Cartucho (CEP corrigido + CTA mais claro) e Assistência Epson
+   (card de preço R$220 adicionado) receberam correção real.
+2. Auditoria completa de SEO/GEO na página de Guarulhos (post 432) —
+   veio limpa quase toda, só faltava imagem de conteúdo e menção a
+   Canon/Brother, corrigido.
+3. **Acesso programático real ao Google Ads e ao GA4 configurado pela
+   primeira vez** — ver seção nova "Google Ads + GA4 API access" no
+   CLAUDE.md pra credenciais/como reusar. **Importante: esse acesso
+   vive só no Mac desta sessão Claude (`~/.claude/*-tokens.json`), não
+   está neste repositório nem disponível pro Codex automaticamente.**
+4. Achados e corrigidos na conta do Ads (600-284-3019): 0 conversões
+   reais apesar de cliques (rastreamento de WhatsApp e do widget
+   siteatende nunca instalado no site — corrigido, ver commits
+   `13cb05f` e `7dfee17`); 15 palavras-chave irrelevantes removidas;
+   raio de alcance 15km→30km; campanha reestruturada em 2 grupos
+   regionais (Guarulhos e São Paulo, cada um com URL final pra página
+   certa em vez da home genérica).
+5. Tentado acesso ao Perfil da Empresa no Google (Google Meu Negócio)
+   — bloqueado por cota zero por padrão da API, exige pedido manual ao
+   Google; deixado de lado por decisão do dono.
+
+**Em aberto, pra quem continuar**:
+- Saldo baixo da conta de Ads (visto no navegador em algum momento) —
+  não confirmado se já foi resolvido pelo dono.
+- Um dos dois anúncios da campanha ficou em revisão do Google depois
+  da mudança de URL — deve liberar sozinho em horas/1 dia útil, só
+  checar depois.
+- Página-hub de São Paulo (post 3207) sem pitch/preço antes do
+  diretório de bairros — ideia já discutida com o dono, não implementada
+  ainda (ele pediu pra focar no Ads antes).
+- `generate_lead` do siteatende deve virar conversão importável do GA4
+  (hoje HIDDEN até o Google descobrir sozinho) em algumas semanas —
+  trocar pela conversão manual atual (`chat: 5511992006743`) quando
+  aparecer.
+- Reavaliar lance automático (CPA-alvo) só depois de ~15-20 dias de
+  conversão real acumulada.
+- Bug antigo do `/produto/.../null` (JS do carrinho) — causa raiz nunca
+  achada, só o sintoma redirecionado.
+
 (livre) — 2026-09-16: cancelada a ideia de mexer na página-hub de São
 Paulo por enquanto (dono pediu pra continuar no Google Ads em vez
 disso) — nenhuma edição foi feita, `_elementor_data` do post 3207
