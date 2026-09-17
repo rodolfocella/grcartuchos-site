@@ -699,6 +699,29 @@ o dono resolver (adicionar swap é a correção mais simples). Ver seção
 Ver CLAUDE.md.
 
 ## Codex
+(livre) — 2026-09-17: painel **siteAtende → Atendimentos** publicado como
+versão 1.2.0. Registra conversas novas sem dados pessoais dos formulários,
+tem filtros/transcrição/limpeza de 90 dias e é restrito a administradores.
+Validação real passou: chat sintético gerou 2 registros e foi removido;
+painel renderiza para admin e rota pública de conversas retorna 404. Backup:
+`/root/backups/siteatende-1.2.0-20260917/` na VPS. Sem alterações em Ads,
+PDV, containers ou nginx.
+
+(livre) — 2026-09-17: módulo Sign in with Google desativado somente no
+Google Site Kit. Analytics, Ads, Tag Manager e PageSpeed permaneceram ativos;
+cache limpo e Minha Conta validada sem o botão. Backup da lista anterior de
+módulos: `/root/backups/sitekit-sign-in-google-20260917/` na VPS.
+
+(livre) — 2026-09-17: origem do botão "Fazer login com Google" confirmada:
+módulo Sign in with Google do Google Site Kit. Essential Addons tem suporte
+ao recurso, mas não está configurado em nenhuma página; Minha Conta é só o
+shortcode padrão do WooCommerce. Nenhuma configuração foi alterada.
+
+(livre) — 2026-09-17: auditoria do convite para criar conta feita. A home
+pública não exibe pop-up; há apenas o link "Minha conta" do WooCommerce.
+Nenhum plugin foi desativado, pois é necessário identificar a tela exata sem
+arriscar loja, carrinho, produtos ou atendimento.
+
 (livre) — 2026-09-17: canal oficial da GR Cartuchos no YouTube
 (`https://www.youtube.com/@Alugueldeimpressoras`) conectado ao rodapé global,
 ao lado de Instagram, Facebook e WhatsApp, e ao `sameAs` do schema global do

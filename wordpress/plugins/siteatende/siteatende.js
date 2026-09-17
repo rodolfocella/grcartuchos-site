@@ -15,6 +15,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const contactSubmitText = cfg.contact_submit_text || 'Enviar para a equipe';
   const chatPlaceholder = cfg.chat_placeholder || 'Digite sua mensagem...';
   const successMessage = cfg.success_message || 'Formulário enviado com sucesso! Nossa equipe entrará em contato em breve.';
+  const conversationStorageKey = 'siteatende_conversation_id';
+  let conversationId = localStorage.getItem(conversationStorageKey);
+  if (!conversationId || !/^[a-zA-Z0-9_-]{16,64}$/.test(conversationId)) {
+    conversationId = window.crypto && window.crypto.randomUUID
+      ? window.crypto.randomUUID().replace(/-/g, '')
+      : `${Date.now()}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(conversationStorageKey, conversationId);
+  }
+  const conversationMeta = () => ({ conversation_id: conversationId, page_url: window.location.href });
   const escapeHtml = (value) => String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -715,9 +724,9 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     const submitButton = leadForm.querySelector('button');
     const rawFormData = Object.fromEntries(new FormData(leadForm).entries());
-    const formData = Object.fromEntries(
+    const formData = Object.assign(conversationMeta(), Object.fromEntries(
       Object.entries(rawFormData).map(([key, value]) => [key, cleanLeadValue(value)])
-    );
+    ));
     submitButton.disabled = true;
     submitButton.textContent = 'Enviando...';
 
@@ -753,9 +762,9 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     const submitButton = contactForm.querySelector('button');
     const rawFormData = Object.fromEntries(new FormData(contactForm).entries());
-    const formData = Object.fromEntries(
+    const formData = Object.assign(conversationMeta(), Object.fromEntries(
       Object.entries(rawFormData).map(([key, value]) => [key, cleanLeadValue(value)])
-    );
+    ));
     formData.type = 'contato';
     submitButton.disabled = true;
     submitButton.textContent = 'Enviando...';
@@ -811,7 +820,7 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ message: value, history: requestHistory })
+        body: JSON.stringify(Object.assign(conversationMeta(), { message: value, history: requestHistory }))
       });
 
       const data = await response.json();

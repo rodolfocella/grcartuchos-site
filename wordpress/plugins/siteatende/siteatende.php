@@ -2,7 +2,7 @@
 /**
  * Plugin Name: siteAtende
  * Description: Widget de atendimento para sites com LLM, texto configurável e formulário de lead.
- * Version: 1.1.18
+ * Version: 1.2.0
  * Author: siteAtende
  */
 
@@ -10,7 +10,80 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('SITEATENDE_VERSION', '1.1.18');
+define('SITEATENDE_VERSION', '1.2.0');
+define('SITEATENDE_SCHEMA_VERSION', '1.0');
+
+function siteatende_conversations_table()
+{
+    global $wpdb;
+    return $wpdb->prefix . 'siteatende_conversations';
+}
+
+function siteatende_install_conversations_table()
+{
+    global $wpdb;
+    $table = siteatende_conversations_table();
+    $charset = $wpdb->get_charset_collate();
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    dbDelta("CREATE TABLE {$table} (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        conversation_id varchar(64) NOT NULL,
+        created_at datetime NOT NULL,
+        role varchar(16) NOT NULL,
+        message longtext NOT NULL,
+        page_url text NOT NULL,
+        is_lead tinyint(1) NOT NULL DEFAULT 0,
+        PRIMARY KEY  (id),
+        KEY conversation_id (conversation_id),
+        KEY created_at (created_at),
+        KEY is_lead (is_lead)
+    ) {$charset};");
+    update_option('siteatende_schema_version', SITEATENDE_SCHEMA_VERSION);
+}
+
+function siteatende_maybe_upgrade_schema()
+{
+    if (get_option('siteatende_schema_version') !== SITEATENDE_SCHEMA_VERSION) {
+        siteatende_install_conversations_table();
+    }
+}
+
+function siteatende_conversation_id($value)
+{
+    $value = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $value);
+    return strlen($value) >= 16 && strlen($value) <= 64 ? $value : '';
+}
+
+function siteatende_local_mysql_time($secondsAgo = 0)
+{
+    // current_time('timestamp') is the WordPress-local timestamp. Formatting it
+    // with gmdate keeps it in the same wall-clock timezone as current_time('mysql').
+    return gmdate('Y-m-d H:i:s', current_time('timestamp') - absint($secondsAgo));
+}
+
+function siteatende_format_local_datetime($datetime, $format)
+{
+    $date = date_create_immutable_from_format('Y-m-d H:i:s', $datetime, wp_timezone());
+    return $date ? wp_date($format, $date->getTimestamp(), wp_timezone()) : '';
+}
+
+function siteatende_log_conversation_message($conversationId, $role, $message, $pageUrl = '', $isLead = false)
+{
+    global $wpdb;
+    $conversationId = siteatende_conversation_id($conversationId);
+    $message = siteatende_clean_field($message, 4000, true);
+    if ($conversationId === '' || !in_array($role, array('visitor', 'assistant', 'system'), true) || $message === '') {
+        return false;
+    }
+    return false !== $wpdb->insert(siteatende_conversations_table(), array(
+        'conversation_id' => $conversationId,
+        'created_at' => siteatende_local_mysql_time(),
+        'role' => $role,
+        'message' => $message,
+        'page_url' => esc_url_raw($pageUrl),
+        'is_lead' => $isLead ? 1 : 0,
+    ), array('%s', '%s', '%s', '%s', '%s', '%d'));
+}
 
 function siteatende_models()
 {
@@ -136,13 +209,87 @@ function siteatende_register_settings()
 
 function siteatende_add_settings_page()
 {
-    add_options_page(
+    add_menu_page(
+        'Atendimentos do siteAtende',
         'siteAtende',
-        'siteAtende',
+        'manage_options',
+        'siteatende-atendimentos',
+        'siteatende_render_attendances',
+        'dashicons-format-chat',
+        58
+    );
+    add_submenu_page(
+        'siteatende-atendimentos',
+        'Atendimentos',
+        'Atendimentos',
+        'manage_options',
+        'siteatende-atendimentos',
+        'siteatende_render_attendances'
+    );
+    add_submenu_page(
+        'siteatende-atendimentos',
+        'Configurações do siteAtende',
+        'Configurações',
         'manage_options',
         'siteatende',
         'siteatende_render_settings'
     );
+}
+
+function siteatende_render_attendances()
+{
+    if (!current_user_can('manage_options')) {
+        wp_die('Você não tem permissão para acessar esta página.');
+    }
+    global $wpdb;
+    $table = siteatende_conversations_table();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_admin_referer('siteatende_manage_conversations')) {
+        if (isset($_POST['delete_conversation'])) {
+            $conversationId = siteatende_conversation_id(wp_unslash($_POST['delete_conversation']));
+            if ($conversationId !== '') {
+                $wpdb->delete($table, array('conversation_id' => $conversationId), array('%s'));
+                echo '<div class="notice notice-success is-dismissible"><p>Conversa excluída.</p></div>';
+            }
+        }
+        if (isset($_POST['cleanup_old'])) {
+            // Delete only conversations whose newest message is beyond the
+            // retention window; never leave a partial transcript behind.
+            $wpdb->query($wpdb->prepare("DELETE messages FROM {$table} AS messages INNER JOIN (SELECT conversation_id FROM (SELECT conversation_id FROM {$table} GROUP BY conversation_id HAVING MAX(created_at) < %s) AS stale_source) AS stale ON stale.conversation_id = messages.conversation_id", siteatende_local_mysql_time(90 * DAY_IN_SECONDS)));
+            echo '<div class="notice notice-success is-dismissible"><p>Conversas com mais de 90 dias foram removidas.</p></div>';
+        }
+    }
+    $period = isset($_GET['period']) ? absint($_GET['period']) : 7;
+    $period = in_array($period, array(7, 30, 90), true) ? $period : 7;
+    $search = isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
+    $onlyLead = !empty($_GET['lead']);
+    $since = siteatende_local_mysql_time($period * DAY_IN_SECONDS);
+    // First select conversation IDs by a matching event, then retrieve every
+    // row in those conversations. This keeps lead/system rows and the full
+    // transcript intact when searching for a word spoken earlier in the chat.
+    $where = 'created_at >= %s';
+    $params = array($since);
+    if ($onlyLead) { $where .= ' AND conversation_id IN (SELECT DISTINCT conversation_id FROM ' . $table . ' WHERE is_lead = 1)'; }
+    if ($search !== '') { $where .= ' AND (message LIKE %s OR conversation_id LIKE %s)'; $like = '%' . $wpdb->esc_like($search) . '%'; $params[] = $like; $params[] = $like; }
+    $sql = "SELECT conversation_id, MAX(created_at) AS last_at, MAX(is_lead) AS has_lead, SUM(role = 'visitor') AS visitor_messages, SUBSTRING_INDEX(GROUP_CONCAT(message ORDER BY id DESC SEPARATOR '||'), '||', 1) AS preview FROM {$table} WHERE conversation_id IN (SELECT DISTINCT conversation_id FROM {$table} WHERE {$where}) GROUP BY conversation_id ORDER BY last_at DESC LIMIT 100";
+    $conversations = $wpdb->get_results($wpdb->prepare($sql, $params));
+    $selected = isset($_GET['conversation']) ? siteatende_conversation_id(wp_unslash($_GET['conversation'])) : (!empty($conversations) ? $conversations[0]->conversation_id : '');
+    $messages = $selected ? $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} WHERE conversation_id = %s ORDER BY id ASC", $selected)) : array();
+    $week = siteatende_local_mysql_time(7 * DAY_IN_SECONDS);
+    $metrics = array(
+        'conversations' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT conversation_id) FROM {$table} WHERE created_at >= %s", $week)),
+        'leads' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE is_lead = 1 AND created_at >= %s", $week)),
+        'visitors' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE role = 'visitor' AND created_at >= %s", $week)),
+    );
+    ?>
+    <div class="wrap siteatende-inbox">
+      <h1>Atendimentos do siteAtende</h1><p class="description">Acompanhe as conversas registradas a partir desta publicação. Dados pessoais de formulários não são armazenados aqui.</p>
+      <div class="siteatende-metrics"><div><strong><?php echo esc_html($metrics['conversations']); ?></strong><span>Conversas · 7 dias</span></div><div><strong><?php echo esc_html($metrics['leads']); ?></strong><span>Leads enviados · 7 dias</span></div><div><strong><?php echo esc_html($metrics['visitors']); ?></strong><span>Mensagens de visitantes · 7 dias</span></div></div>
+      <form method="get" class="siteatende-filters"><input type="hidden" name="page" value="siteatende-atendimentos"><label>Período <select name="period"><?php foreach (array(7,30,90) as $days) echo '<option value="'.esc_attr($days).'" '.selected($period,$days,false).'>Últimos '.esc_html($days).' dias</option>'; ?></select></label><label class="screen-reader-text" for="siteatende-search">Buscar</label><input id="siteatende-search" name="s" value="<?php echo esc_attr($search); ?>" placeholder="Buscar na conversa"><label><input type="checkbox" name="lead" value="1" <?php checked($onlyLead); ?>> Somente com lead</label><button class="button">Filtrar</button></form><p class="description siteatende-list-limit">Exibindo até as 100 conversas mais recentes que correspondem aos filtros.</p>
+      <div class="siteatende-workspace"><section class="siteatende-list" aria-label="Lista de conversas"><?php if (!$conversations) : ?><div class="siteatende-empty"><span class="dashicons dashicons-format-chat"></span><h2>Nenhum atendimento encontrado</h2><p>As conversas novas aparecerão aqui quando visitantes falarem com o agente.</p></div><?php else : foreach ($conversations as $conversation) : $url = add_query_arg(array('page'=>'siteatende-atendimentos','period'=>$period,'s'=>$search,'lead'=>$onlyLead ? 1 : null,'conversation'=>$conversation->conversation_id), admin_url('admin.php')); ?><a class="siteatende-conversation <?php echo $selected === $conversation->conversation_id ? 'is-active' : ''; ?>" href="<?php echo esc_url($url); ?>"><span class="siteatende-conversation-top"><strong>Visitante</strong><?php if ($conversation->has_lead) echo '<em>Lead</em>'; ?><time><?php echo esc_html(siteatende_format_local_datetime($conversation->last_at, 'd/m H:i')); ?></time></span><span class="siteatende-preview"><?php echo esc_html(wp_trim_words($conversation->preview, 16)); ?></span><small><?php echo esc_html($conversation->visitor_messages); ?> mensagem(ns) do visitante</small></a><?php endforeach; endif; ?></section>
+      <section class="siteatende-transcript" aria-live="polite"><?php if (!$messages) : ?><div class="siteatende-empty"><span class="dashicons dashicons-admin-comments"></span><h2>Selecione uma conversa</h2><p>A transcrição completa aparecerá neste painel.</p></div><?php else : ?><header><div><h2>Conversa</h2><p><?php echo esc_html(siteatende_format_local_datetime($messages[0]->created_at, 'd/m/Y H:i')); ?></p></div><?php if (array_filter($messages, function($message){ return $message->is_lead; })) echo '<span class="siteatende-lead-badge">Lead enviado</span>'; ?></header><div class="siteatende-messages"><?php foreach ($messages as $message) : ?><article class="message-<?php echo esc_attr($message->role); ?>"><strong><?php echo $message->role === 'visitor' ? 'Visitante' : ($message->role === 'assistant' ? 'Assistente' : 'Sistema'); ?></strong><p><?php echo nl2br(esc_html($message->message)); ?></p><time><?php echo esc_html(siteatende_format_local_datetime($message->created_at, 'H:i')); ?></time></article><?php endforeach; ?></div><footer><form method="post" onsubmit="return confirm('Excluir esta conversa permanentemente?');"><?php wp_nonce_field('siteatende_manage_conversations'); ?><input type="hidden" name="delete_conversation" value="<?php echo esc_attr($selected); ?>"><button class="button-link-delete">Excluir conversa</button></form></footer><?php endif; ?></section></div>
+      <form method="post" class="siteatende-cleanup" onsubmit="return confirm('Remover permanentemente todas as conversas com mais de 90 dias?');"><?php wp_nonce_field('siteatende_manage_conversations'); ?><button class="button-link-delete" name="cleanup_old" value="1">Limpar conversas com mais de 90 dias</button></form>
+    </div><style>.siteatende-inbox{max-width:1280px}.siteatende-metrics{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}.siteatende-metrics div{background:#fff;border:1px solid #dcdcde;border-left:4px solid #2271b1;padding:16px 22px;min-width:190px}.siteatende-metrics strong{display:block;color:#1d2327;font-size:28px;line-height:1}.siteatende-metrics span{color:#50575e;font-size:13px}.siteatende-filters{display:flex;gap:10px;align-items:center;margin:18px 0}.siteatende-list-limit{margin:-8px 0 12px}.siteatende-workspace{display:grid;grid-template-columns:minmax(280px, .85fr) minmax(420px,1.6fr);min-height:540px;background:#fff;border:1px solid #c3c4c7}.siteatende-list{border-right:1px solid #dcdcde;overflow:auto;min-width:0}.siteatende-conversation{display:block;padding:15px;border-bottom:1px solid #f0f0f1;color:#1d2327;text-decoration:none}.siteatende-conversation:hover,.siteatende-conversation:focus,.siteatende-conversation.is-active{background:#f0f6fc;box-shadow:inset 4px 0 #2271b1}.siteatende-conversation-top{display:flex;gap:8px;align-items:center;min-width:0}.siteatende-conversation time{margin-left:auto;color:#646970;font-size:12px;white-space:nowrap}.siteatende-conversation em,.siteatende-lead-badge{background:#d7f5e8;color:#0a5c36;padding:3px 7px;font-size:11px;font-style:normal;font-weight:600}.siteatende-preview{display:block;margin:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.siteatende-conversation small{color:#646970}.siteatende-transcript{display:flex;flex-direction:column;min-width:0}.siteatende-transcript header,.siteatende-transcript footer{padding:16px 20px;border-bottom:1px solid #dcdcde;display:flex;justify-content:space-between;align-items:center;gap:12px}.siteatende-transcript footer{border-top:1px solid #dcdcde;border-bottom:0}.siteatende-transcript h2{margin:0}.siteatende-transcript header p{margin:3px 0 0;color:#646970}.siteatende-messages{padding:22px;flex:1;background:#f6f7f7;min-width:0}.siteatende-messages article{max-width:78%;padding:10px 13px;margin:0 0 15px;border:1px solid #dcdcde;background:#fff;overflow-wrap:anywhere;word-break:break-word}.siteatende-messages .message-assistant{margin-left:auto;background:#eaf4fb;border-color:#b8d6ea}.siteatende-messages .message-system{max-width:100%;background:#fff8e5;border-color:#f0d98b}.siteatende-messages p{margin:5px 0;line-height:1.5;overflow-wrap:anywhere}.siteatende-messages time{font-size:11px;color:#646970}.siteatende-empty{text-align:center;padding:70px 25px;color:#646970}.siteatende-empty .dashicons{font-size:32px;width:32px;height:32px;color:#2271b1}.siteatende-empty h2{color:#1d2327}.siteatende-cleanup{margin:20px 0}@media(max-width:782px){.siteatende-metrics{flex-direction:column}.siteatende-filters{align-items:stretch;flex-direction:column}.siteatende-workspace{grid-template-columns:minmax(0,1fr)}.siteatende-list{border-right:0;border-bottom:1px solid #dcdcde;max-height:300px}.siteatende-messages{padding:14px}.siteatende-messages article{max-width:92%}.siteatende-transcript header{align-items:flex-start}.siteatende-lead-badge{white-space:nowrap}}</style>
+    <?php
 }
 
 function siteatende_render_settings()
@@ -379,14 +526,18 @@ function siteatende_handle_chat(WP_REST_Request $request)
         return new WP_Error('missing_message', 'Mensagem vazia.', array('status' => 400));
     }
 
+    $conversationId = siteatende_conversation_id($payload['conversation_id'] ?? '');
+    $pageUrl = esc_url_raw($payload['page_url'] ?? '');
+    siteatende_log_conversation_message($conversationId, 'visitor', $message, $pageUrl);
+
     $config = siteatende_get_config();
     $provider = $config['provider'];
     $model = $config['model'];
     $apiKey = siteatende_get_api_key($provider);
     if (!$apiKey || $apiKey === '') {
-        return new WP_REST_Response(array(
-            'reply' => 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.',
-        ), 200);
+        $reply = 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.';
+        siteatende_log_conversation_message($conversationId, 'assistant', $reply, $pageUrl);
+        return new WP_REST_Response(array('reply' => $reply), 200);
     }
 
     $siteName = $config['site_name'];
@@ -444,9 +595,9 @@ function siteatende_handle_chat(WP_REST_Request $request)
     }
 
     if (is_wp_error($response)) {
-        return new WP_REST_Response(array(
-            'reply' => 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.',
-        ), 200);
+        $reply = 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.';
+        siteatende_log_conversation_message($conversationId, 'assistant', $reply, $pageUrl);
+        return new WP_REST_Response(array('reply' => $reply), 200);
     }
 
     $statusCode = wp_remote_retrieve_response_code($response);
@@ -457,16 +608,16 @@ function siteatende_handle_chat(WP_REST_Request $request)
         : ($body['choices'][0]['message']['content'] ?? '');
 
     if ($statusCode >= 400 || $reply === '') {
-        return new WP_REST_Response(array(
-            'reply' => 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.',
-        ), 200);
+        $reply = 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.';
+        siteatende_log_conversation_message($conversationId, 'assistant', $reply, $pageUrl);
+        return new WP_REST_Response(array('reply' => $reply), 200);
     }
 
     $reply = trim((string) $reply);
 
-    return new WP_REST_Response(array(
-        'reply' => $reply ?: 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.',
-    ), 200);
+    $reply = $reply ?: 'Não consegui confirmar essa informação agora. Para um atendimento mais preciso, fale com a equipe comercial do site.';
+    siteatende_log_conversation_message($conversationId, 'assistant', $reply, $pageUrl);
+    return new WP_REST_Response(array('reply' => $reply), 200);
 }
 
 function siteatende_handle_lead(WP_REST_Request $request)
@@ -528,6 +679,8 @@ function siteatende_handle_lead(WP_REST_Request $request)
     if (!$sent) {
         return new WP_Error('lead_delivery_failed', 'Não foi possível enviar seus dados agora.', array('status' => 500));
     }
+
+    siteatende_log_conversation_message(siteatende_conversation_id($payload['conversation_id'] ?? ''), 'system', 'Formulário de orçamento enviado para a equipe comercial.', esc_url_raw($payload['page_url'] ?? ''), true);
 
     return new WP_REST_Response(array(
         'message' => 'Obrigado! Recebemos seus dados. Nossa equipe entrará em contato em breve.',
@@ -600,6 +753,8 @@ function siteatende_handle_contact_request($payload)
         return new WP_Error('lead_delivery_failed', 'Não foi possível enviar seus dados agora.', array('status' => 500));
     }
 
+    siteatende_log_conversation_message(siteatende_conversation_id($payload['conversation_id'] ?? ''), 'system', 'Pedido de contato enviado para a equipe comercial.', esc_url_raw($payload['page_url'] ?? ''), true);
+
     return new WP_REST_Response(array(
         'message' => 'Obrigado! Recebemos seu pedido. Nossa equipe vai falar com você o quanto antes, em horário comercial.',
     ), 200);
@@ -636,4 +791,6 @@ add_action('rest_api_init', 'siteatende_register_routes');
 add_action('wp_enqueue_scripts', 'siteatende_enqueue_widget');
 add_action('phpmailer_init', 'siteatende_configure_mailer');
 add_action('admin_init', 'siteatende_register_settings');
+add_action('admin_init', 'siteatende_maybe_upgrade_schema');
 add_action('admin_menu', 'siteatende_add_settings_page');
+register_activation_hook(__FILE__, 'siteatende_install_conversations_table');

@@ -56,6 +56,20 @@ Version 1.1.5 also adds an editable **Base factual do negócio** to the WordPres
 
 The anonymous REST routes now cap field/message sizes, escape configurable strings before inserting them into widget HTML, use a honeypot for lead spam, limit chat to 15 requests/minute per client and leads to 5/15 minutes per client plus 30/hour globally. Production currently has **Groq configured** (`openai/gpt-oss-20b`); OpenAI and Gemini remain selectable implementations but their server keys are absent, and the settings page says so without exposing values. Leads continue to go to `janaine@grcartuchos.com.br`.
 
+### Monitoramento de conversas do siteAtende (1.2.0, 2026-09-17)
+
+O menu WordPress **siteAtende → Atendimentos** agora registra e exibe as
+conversas novas do balão em uma tabela própria (`wpga_siteatende_conversations`).
+Cada navegador recebe um identificador anônimo persistido em `localStorage`; o
+painel registra as mensagens do visitante, a resposta do assistente, a URL da
+página e um marcador quando o formulário foi enviado. Ele não armazena IP,
+user-agent, chave, token ou os campos pessoais enviados por e-mail.
+
+O painel é restrito a `manage_options`, tem filtros de 7/30/90 dias, busca,
+transcrição, indicador de lead, exclusão de uma conversa e limpeza de conversas
+inteiras cuja última mensagem tem mais de 90 dias. Não há endpoint público que
+liste conversas. A lista mostra no máximo 100 resultados por filtro.
+
 ## Google Ads + GA4 API access (2026-09-16) — Mac-local, not in this repo
 
 The owner asked for real analysis/edits on Google Ads and Google Analytics, and Site Kit's own GA4 connection inside WordPress was (and still is, as far as this note knows) blocked by a missing `analytics.readonly` OAuth scope on its own separate Google connection — a reconnect attempt earlier in the same day didn't fix it (see `ATIVIDADE.md` history around 2026-09-16 for that whole troubleshooting thread). Rather than keep depending on the WordPress plugin's broken connection, a completely separate, direct OAuth path was set up straight from this Claude Code session running on the owner's Mac — **this capability is tied to that one Mac, not to this git repo or to any other session (including Codex)**, since the credentials live outside the repo on purpose.
