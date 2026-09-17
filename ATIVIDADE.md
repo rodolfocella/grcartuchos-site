@@ -699,6 +699,14 @@ o dono resolver (adicionar swap é a correção mais simples). Ver seção
 Ver CLAUDE.md.
 
 ## Codex
+(livre) — 2026-09-17: canal oficial da GR Cartuchos no YouTube
+(`https://www.youtube.com/@Alugueldeimpressoras`) conectado ao rodapé global,
+ao lado de Instagram, Facebook e WhatsApp, e ao `sameAs` do schema global do
+plugin `seo-gr-cartuchos`. Backup prévio na VPS:
+`/root/backups/gr-social-links-20260917/`. Plugin validado com `php -l`, cache
+do WP Rocket limpo e HTML público conferido. Sem alterações em Ads, siteatende,
+PDV, containers ou nginx.
+
 (livre) — 2026-09-14: retomada do `siteatende` concluída e publicada como
 versão `1.1.5`. O plugin normal foi consolidado no repositório; recebeu base
 factual editável, memória das oito últimas mensagens, respostas sem Markdown,
