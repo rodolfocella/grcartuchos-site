@@ -19,6 +19,21 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-09-20: Publicação inicial do **RJD Sistemas PDV** concluída.
+Página pública: `/rjd-sistemas-pdv/` (ID 5774), renderizada pelo novo
+MU-plugin `wordpress/mu-plugins/gr-rjd-product.php`. O formulário chama
+`POST https://api.grcartuchos.com.br/projos/register`, criando a licença ativa
+por três meses e tratando e-mail duplicado, limite e erros de rede. Produto
+WooCommerce publicado: ID 5775, `RJD Sistemas PDV — 3 meses grátis`, tipo
+externo/virtual, preço R$0 e botão para a página de cadastro — sem carrinho ou
+cobrança. Logo RJD anexado como imagem de destaque (mídia 5776). PHP lintado
+no container; página e botão conferidos publicamente em desktop e celular.
+Ainda não há instalador público nem cobrança Stripe: a página declara macOS
+em preparação e Windows em desenvolvimento. Não alterar campanhas, Pixel,
+siteAtende ou páginas de locação como parte deste trabalho.
+
+(livre) — 2026-09-19: Pixel Meta `GR Cartuchos - Site` (ID `1741966330370457`) criado no portfólio `GR Cartuchos - Locação de Impressoras` e instalado no WordPress. Só carrega após consentimento de publicidade do CookieYes; `PageView`, `Contact` (clique em WhatsApp) e `Lead` (envio dos formulários do siteAtende) não enviam dados pessoais. Domínio `grcartuchos.com.br` verificado por metatag e Página oficial associada. API de Conversões permanece desativada.
+
 (livre) — 2026-09-17: **fechamento da sessão de 2026-09-16** (dono vai
 seguir com o Codex agora). Resumo do que foi feito nesse dia inteiro,
 pra quem pegar o repositório a partir daqui:
@@ -699,6 +714,30 @@ o dono resolver (adicionar swap é a correção mais simples). Ver seção
 Ver CLAUDE.md.
 
 ## Codex
+(livre) — 2026-09-19: gestão mestre das licenças do PDV Java publicada. O
+perfil `owner` recebe token temporário de duas horas e acessa `/projos/owner`
+para listar, criar avaliações e ativar/desativar contas; o token não é salvo
+no SQLite nem expõe o MySQL. A API foi testada com a conta mestre e retornou
+as licenças existentes. A entrega de e-mails de boas-vindas/reset continua
+pendente de relay SMTP externo, pois o Poste.io atual entrega somente ao
+domínio interno.
+
+(livre) — 2026-09-19: API pública de avaliação do PDV Java publicada em
+`POST /projos/register`. Cria conta por e-mail único, senha com hash e
+validade de três meses; há limite de três cadastros por IP/dia. O MySQL segue
+privado e a API recebeu apenas `INSERT` em `sistem84_projos.tbusuarios`.
+Também foi publicado o proxy HTTPS e validada a rota com dados inválidos.
+
+(livre) — 2026-09-19: licença do aplicativo Java `prjos` migrada para
+validação por `POST https://api.grcartuchos.com.br/projos/auth`. O MySQL
+`sistem84_projos` segue sem porta publicada; o PDV distribuído não recebe
+credenciais de banco e conserva produtos, vendas, clientes e OS no SQLite
+local. A tabela central ganhou `ativo`, `expira_em` e `senha_hash`; a API faz
+hash de contas legadas após o primeiro login válido, limita tentativas e tem
+permissão apenas `SELECT, UPDATE` nessa tabela. Endpoint, sintaxe PHP/nginx e
+compilação Java foram verificados. Tailscale permanece instalado na VPS, mas
+não é usado pelo aplicativo nem publica o banco.
+
 (livre) — 2026-09-17: painel **siteAtende → Atendimentos** publicado como
 versão 1.2.0. Registra conversas novas sem dados pessoais dos formulários,
 tem filtros/transcrição/limpeza de 90 dias e é restrito a administradores.
@@ -741,3 +780,42 @@ e formulário conferido em 1440×900 e 390×568 após limpar o cache do WP Rocke
 Backups para rollback: `/root/backups/siteatende-20260914-codex-{113,114,115}`.
 Somente arquivos do plugin da GR foram publicados; nenhum container, banco,
 nginx, PDV, coletor ou serviço do Atende Zap Brasil foi alterado.
+## Codex
+
+(livre) — 2026-09-20: painel RJD agora lista chamados recebidos. Cada item
+abre a ficha com cliente, e-mail, WhatsApp, assunto, mensagem e data; a equipe
+pode alterar o status entre aberto, em atendimento, aguardando cliente e
+concluído. As respostas pelo próprio aplicativo serão a próxima etapa.
+
+(livre) — 2026-09-20: abertura de chamados adicionada ao PDV em
+`Ajuda > Abrir chamado de suporte`. O login cria uma sessão HTTPS temporária
+de oito horas, sem gravar senha no computador; a API cria ticket e primeira
+mensagem na fila do painel RJD. Nginx e JAR foram validados. Não houve
+alteração em SQLite ou WordPress.
+
+(livre) — 2026-09-20: adicionada busca server-side no painel RJD por nome,
+e-mail, CPF/CNPJ ou WhatsApp, limitada a 100 resultados por consulta. A
+gestão central de licenças foi removida do menu do PDV Java; os usuários locais
+do SQLite continuam disponíveis e a administração comercial fica apenas no
+painel web.
+
+(livre) — 2026-09-20: painel RJD ampliado com ficha cadastral por licença:
+razão social, CPF/CNPJ, contatos, endereço, e-mail de cobrança, situação e
+observações. Novos e-mails agora gravam `criado_em`; cadastros anteriores são
+identificados sem inventar data histórica. O owner pode ativar uma assinatura
+(libera acesso sem vencimento) ou desativar o acesso. O fim do teste de três
+meses já é bloqueado automaticamente pela API. Nenhum boleto foi emitido.
+
+(livre) — 2026-09-20: painel interno RJD Sistemas publicado em
+`https://rjdsistemas.grcartuchos.com.br`. Serviço isolado (`gr_rjd_panel`),
+HTTPS ativo, login de equipe, visão de licenças, cadastro de equipe pelo
+perfil owner e base de dados/auditoria para chamados. O painel recebeu apenas
+metadados do banco central; WordPress, PDV público e bancos SQLite dos
+clientes não foram alterados. A abertura e resposta de chamados dentro do
+aplicativo Java ficam para a próxima etapa.
+
+(livre) — 2026-09-20: atualização do aplicativo Java `prjos` publicada.
+`GET /projos/version` entrega o manifesto HTTPS e
+`/projos/releases/prjos-1.0.0.zip` foi conferido por SHA-256. O pacote
+contém somente JAR e relatórios; banco SQLite, configurações e dados de
+clientes ficam fora da atualização.
