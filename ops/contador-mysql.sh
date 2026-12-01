@@ -5,6 +5,7 @@
 #
 # Para não abrir o MySQL principal da GR (gr_mysql tem root@'%' e o PDV inteiro), este script sobe um MySQL SEPARADO e pequeno:
 #   - contêiner gr_contador_mysql (mysql:8.0), porta 3306 pública, volume gr_contador_mysql_data, rede zap-agenda_zap_net;
+#     enxuto: sem binlog (o do gr_mysql já encheu 28 GB) e redo de 16 MB; ~150 MB de disco e até 400 MB de memória;
 #   - root só em localhost (senha aleatória gerada na VPS, em /root/.config/gr-contador-mysql.env, nunca impressa);
 #   - banco sistem84_impressoras com a tabela `contador` copiada do gr_mysql (os UPDATEs precisam achar as linhas);
 #   - usuário 'sistem84'@'%' (mysql_native_password, como na HostGator; a senha é a mesma gravada nos coletores e já está em
@@ -90,6 +91,7 @@ docker run -d --name "$NAME" --restart unless-stopped \
   --memory 400m \
   "$IMAGE" \
   --skip-name-resolve --performance-schema=OFF --innodb-buffer-pool-size=32M --max-connections=60 \
+  --skip-log-bin --innodb-redo-log-capacity=16777216 \
   --character-set-server=latin1 --collation-server=latin1_swedish_ci >/dev/null
 own_mysql() { docker exec -i "$NAME" sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$@"' sh "$@"; }
 for i in $(seq 1 60); do
