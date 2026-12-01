@@ -48,13 +48,13 @@ case "$MODE" in
     if [[ -n "$last" ]]; then cp -p "$last" "$SYNC_ENV" && echo "rotina de cópia voltou ao arquivo $last"; fi
     echo "O volume $VOLUME foi MANTIDO (dados). Para apagar de vez: docker volume rm $VOLUME"
     exit 0 ;;
-  --dry-run|--apply) ;;
-  *) die "uso: $0 --dry-run | --apply | --desfazer" ;;
+  --dry-run|--apply|--continuar) ;;
+  *) die "uso: $0 --dry-run | --apply | --continuar | --desfazer" ;;
 esac
 
 say "Conferências (só leitura)"
-if ss -tlnH | grep -qE ':3306\b'; then die "a porta 3306 já está em uso na VPS"; fi
-docker inspect "$NAME" >/dev/null 2>&1 && die "o contêiner $NAME já existe (use --desfazer antes, se quiser recriar)"
+if [[ "$MODE" != "--continuar" ]] && ss -tlnH | grep -qE ':3306\b'; then die "a porta 3306 já está em uso na VPS"; fi
+if [[ "$MODE" != "--continuar" ]]; then docker inspect "$NAME" >/dev/null 2>&1 && die "o contêiner $NAME já existe (use --continuar para só os passos 4 a 6, ou --desfazer)"; fi
 docker network inspect "$NETWORK" >/dev/null || die "rede $NETWORK não existe"
 ROWS="$(docker exec gr_mysql sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "select count(*) from sistem84_impressoras.contador"')"
 echo "linhas na tabela contador do gr_mysql: $ROWS"
@@ -76,6 +76,8 @@ EOF
   exit 0
 fi
 
+own_mysql() { docker exec -i "$NAME" sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$@"' sh "$@"; }
+if [[ "$MODE" == "--apply" ]]; then
 say "1. Senha de root (gerada aqui, não impressa)"
 umask 077
 if [[ ! -s "$OWN_ENV" ]]; then
@@ -93,9 +95,8 @@ docker run -d --name "$NAME" --restart unless-stopped \
   --skip-name-resolve --performance-schema=OFF --innodb-buffer-pool-size=32M --max-connections=60 \
   --skip-log-bin --innodb-redo-log-capacity=16777216 \
   --character-set-server=latin1 --collation-server=latin1_swedish_ci >/dev/null
-own_mysql() { docker exec -i "$NAME" sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$@"' sh "$@"; }
 for i in $(seq 1 60); do
-  if docker exec "$NAME" sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "select 1"' >/dev/null 2>&1; then break; fi
+  if docker exec "$NAME" sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -h127.0.0.1 --protocol=TCP -N -e "select 1"' </dev/null >/dev/null 2>&1; then break; fi
   sleep 2
   [[ $i -eq 60 ]] && die "o $NAME não ficou pronto em 2 min (veja: docker logs $NAME)"
 done
@@ -106,7 +107,9 @@ docker exec gr_mysql sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot -
 printf 'CREATE DATABASE IF NOT EXISTS `%s` DEFAULT CHARACTER SET latin1;\n' "$DB" | own_mysql
 own_mysql "$DB" < "/tmp/contador-$STAMP.sql"
 rm -f "/tmp/contador-$STAMP.sql"
-echo "linhas copiadas: $(own_mysql -N -e "select count(*) from $DB.contador")"
+echo "linhas copiadas: $(own_mysql -N -e "select count(*) from $DB.contador" </dev/null)"
+fi
+[[ "$MODE" == "--continuar" ]] && echo "linhas no $NAME: $(own_mysql -N -e "select count(*) from $DB.contador" </dev/null)"
 
 say "4. Usuários: o dos coletores (público, só esta tabela) e o da rotina de cópia (só de dentro da VPS, só leitura)"
 SYNC_PASS="$(grep -E '^SYNC_READ_PASSWORD=' "$OWN_ENV" | cut -d= -f2- || true)"
@@ -121,7 +124,7 @@ q() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e "s/'/\\\\'/g"; }
 MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot <<SQL
 CREATE USER IF NOT EXISTS '$COLETOR_USER'@'%' IDENTIFIED WITH mysql_native_password BY '$(q "$COLETOR_PASS")';
 GRANT SELECT, INSERT, UPDATE ON sistem84_impressoras.contador TO '$COLETOR_USER'@'%';
-CREATE USER IF NOT EXISTS 'gr_sync'@'172.18.%' IDENTIFIED BY '$(q "$SYNC_PASS")';
+CREATE USER IF NOT EXISTS 'gr_sync'@'172.18.%' IDENTIFIED WITH mysql_native_password BY '$(q "$SYNC_PASS")';
 GRANT SELECT ON sistem84_impressoras.contador TO 'gr_sync'@'172.18.%';
 GRANT PROCESS ON *.* TO 'gr_sync'@'172.18.%';
 FLUSH PRIVILEGES;

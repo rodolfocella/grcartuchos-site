@@ -19,6 +19,8 @@ Isso é só um acordo entre as sessões — não é reforçado por nenhuma
 ferramenta. Só funciona se as duas realmente checarem antes de agir.
 
 ## Claude
+(livre) — 2026-12-01: banco próprio dos coletores antigos no ar: `gr_contador_mysql` (mysql:8.0, porta 3306 pública, sem binlog, ~115 MB, teto 400 MB), domínio `sistemasrjd.com.br` → 82.25.76.130 (registro.br: provedor HostGator retirado, DNS do Registro.br). Usuário dos coletores `sistem84`@% (mysql_native_password, só SELECT/INSERT/UPDATE em `sistem84_impressoras.contador`); `gr_sync`@172.18.% (só leitura) usado por `ops/sync-contador.sh` (env em `/root/.config/gr-contador-sync.env`, cópia `.bak-20261201T204617Z`). Script `ops/contador-mysql.sh` (--dry-run/--apply/--continuar/--desfazer). Domínio só até vencer (05/02/2027), enquanto os clientes migram para o coletor da API.
+
 (livre) — 2026-09-20: Publicação inicial do **RJD Sistemas PDV** concluída.
 Página pública: `/rjd-sistemas-pdv/` (ID 5774), renderizada pelo novo
 MU-plugin `wordpress/mu-plugins/gr-rjd-product.php`. O formulário chama
