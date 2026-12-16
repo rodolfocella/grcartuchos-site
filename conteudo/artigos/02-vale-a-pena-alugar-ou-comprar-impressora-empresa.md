@@ -24,7 +24,7 @@ Na locação (também chamada de outsourcing de impressão), a mensalidade conce
 
 - Equipamento instalado e configurado, inclusive scanner em rede.
 - Toner, manutenção e suporte inclusos no contrato (confirme sempre o que está incluso).
-- Franquia de páginas dimensionada para o consumo real, com excedente combinado.
+- Conta dimensionada para o consumo real — franquia com excedente combinado ou cobrança por página impressa, conforme a locadora.
 - Se a máquina der problema, a responsabilidade de resolver é da locadora, não do seu time.
 - Sem investimento inicial em equipamento: a despesa vira custo mensal previsível.
 
@@ -55,13 +55,13 @@ O aluguel tende a compensar quando:
 1. Levante quantas páginas vocês imprimem por mês (contador da máquina atual ou consumo de papel/toner).
 2. Some o que gastaram no último ano com toner, peças e técnico.
 3. Acrescente o valor da máquina dividido pelos anos de vida útil esperada.
-4. Compare esse total mensal com uma proposta de locação com franquia equivalente e tudo incluso.
+4. Compare esse total mensal com uma proposta de locação para o mesmo volume de páginas, com tudo incluso.
 
 Se os números ficarem próximos, pese o risco: no aluguel, máquina parada é problema da locadora; na compra, é problema seu.
 
 ## Para empresas em Guarulhos e região
 
-A **GR Cartuchos** aluga multifuncionais para empresas de Guarulhos e cidades vizinhas (raio de 20 a 30 km) desde 2006. A locação começa **a partir de R$ 169/mês, com 2.000 páginas inclusas**, com a **Canon 1643** (multifuncional com scanner) e **toner, manutenção e suporte inclusos**.
+A **GR Cartuchos** aluga multifuncionais para empresas de [Guarulhos e cidades vizinhas](https://grcartuchos.com.br/aluguel-de-impressoras-em-guarulhos/) desde 2006. A locação começa **a partir de R$ 69/mês + R$ 0,05 por página impressa (por exemplo, 2.000 páginas no mês = R$ 169)** — conta por página impressa, sem franquia para estourar — com a **Canon 1643** (multifuncional com scanner) e **toner, manutenção e suporte inclusos**. Veja também a [página de preços e planos](https://grcartuchos.com.br/aluguel-de-impressoras-preco/).
 
 Quer a conta para o seu volume de páginas? Chame no WhatsApp **(11) 99200-6743** e informe quantas páginas sua empresa imprime por mês.
 
